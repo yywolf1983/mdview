@@ -80,6 +80,9 @@
     <form id="new-form" class="modal-body new-modal-body" method="post" action="/api/new">
       <input type="hidden" name="parent" id="new-parent" value="">
       <input type="text" name="name" id="new-name" class="new-input" placeholder="输入名称（文件自动追加 .md）" autocomplete="off" spellcheck="false" required>
+      <div class="diary-row">
+        <button type="button" class="diary-btn" id="new-diary-btn">📅 插入今日</button>
+      </div>
       <label class="check">
         <input type="checkbox" name="is_dir" value="true"> 作为目录创建
       </label>

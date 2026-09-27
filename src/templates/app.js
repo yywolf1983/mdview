@@ -559,6 +559,23 @@ document.addEventListener('keydown', function(e) {
     // 打开按钮必须在 DOM 就绪后绑定（脚本位于 head，加载时按钮尚不存在）
     const openBtn = document.getElementById('open-new-btn');
     if (openBtn) openBtn.addEventListener('click', openNewModal);
+    // 「日记」按钮：自动以当前日期（2026-09-27 格式）填充名称，并作为 .md 文件创建
+    const diaryBtn = document.getElementById('new-diary-btn');
+    if (diaryBtn) {
+      diaryBtn.addEventListener('click', function() {
+        const inp = document.getElementById('new-name');
+        if (inp) {
+          const p = function(n) { return String(n).padStart(2, '0'); };
+          const d = new Date();
+          inp.value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+          inp.focus();
+        }
+        const dirChk = mask.querySelector('input[name="is_dir"]');
+        if (dirChk) dirChk.checked = false; // 日记是文件
+        const errEl = mask.querySelector('[data-new-err]');
+        if (errEl) errEl.classList.add('hidden');
+      });
+    }
   });
 })();
 /* ---------- Editor scroll takeover ----------
