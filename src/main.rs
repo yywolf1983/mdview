@@ -561,7 +561,7 @@ async fn browse(
                     .to_string();
                 let toolbar = md_toolbar(&rel_path, &raw_content);
                 let switcher = dir_switcher_html(&state, &headers);
-                let body = toolbar + "<div class=\"card\">" + &md_html + "</div>";
+                let body = toolbar + "<div class=\"card md-content\">" + &md_html + "</div>";
                 let html = render_page(&title, &breadcrumb(&root, &target), &switcher, &body);
                 return Ok(Html(html).into_response());
             }

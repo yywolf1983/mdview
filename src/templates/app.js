@@ -172,6 +172,151 @@
   });
 })();
 
+/* ---------- Markdown 阅读目录（TOC） ----------
+   仅出现在 MD 详情正文页；标题 id 由后端 inject_heading_ids 注入。
+   目录列表在前端从渲染后的 h1..h6 生成，不必改动服务端渲染流程。 */
+(function(){
+  var PANEL_ID = 'md-toc';
+  var BTN_ID = 'md-toc-toggle';
+  var STORE_KEY = 'mdview_toc_open';
+
+  function init() {
+    var content = document.querySelector('.md-content');
+    if (!content) return;
+    var headings = Array.prototype.slice
+      .call(content.querySelectorAll('h1,h2,h3,h4,h5,h6'))
+      .filter(function(h){ return h.id; });
+    if (!headings.length) return;
+
+    var minLevel = 6;
+    headings.forEach(function(h){
+      var lv = parseInt(h.tagName.charAt(1), 10);
+      if (lv < minLevel) minLevel = lv;
+    });
+
+    var panel = document.createElement('aside');
+    panel.id = PANEL_ID;
+    panel.className = 'md-toc';
+
+    var head = document.createElement('div');
+    head.className = 'toc-head';
+    var title = document.createElement('span');
+    title.className = 'toc-title';
+    title.textContent = '目录';
+    var count = document.createElement('span');
+    count.className = 'toc-count';
+    count.textContent = headings.length + ' 节';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'toc-close';
+    close.title = '收起目录';
+    close.setAttribute('aria-label', '收起目录');
+    close.textContent = '×';
+    head.appendChild(title);
+    head.appendChild(count);
+    head.appendChild(close);
+
+    var nav = document.createElement('nav');
+    nav.className = 'toc-list';
+    nav.setAttribute('aria-label', '文章目录');
+    var links = [];
+
+    headings.forEach(function(h, i) {
+      var lv = parseInt(h.tagName.charAt(1), 10);
+      var a = document.createElement('a');
+      a.className = 'toc-link toc-lv' + (lv - minLevel + 1);
+      a.href = '#' + encodeURIComponent(h.id);
+      a.textContent = (h.textContent || '').trim() || ('小节 ' + (i + 1));
+      a.title = a.textContent;
+      a.setAttribute('data-target', h.id);
+      a.addEventListener('click', function(e) {
+        e.preventDefault();
+        try {
+          h.scrollIntoView({behavior:'smooth', block:'start'});
+          history.replaceState(null, '', '#' + encodeURIComponent(h.id));
+        } catch (_) {
+          location.hash = encodeURIComponent(h.id);
+        }
+        setActive(a);
+        if (window.innerWidth <= 920) toggleToc(false);
+      });
+      links.push(a);
+      nav.appendChild(a);
+    });
+
+    panel.appendChild(head);
+    panel.appendChild(nav);
+    document.body.appendChild(panel);
+
+    var toggle = document.createElement('button');
+    toggle.id = BTN_ID;
+    toggle.type = 'button';
+    toggle.className = 'md-toc-toggle';
+    toggle.title = '展开 / 收起目录';
+    toggle.setAttribute('aria-label', '展开或收起目录');
+    toggle.textContent = '☰';
+
+    function setOpen(open) {
+      document.body.classList.toggle('toc-open', open);
+      toggle.textContent = open ? '✕' : '☰';
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    function toggleToc(force) {
+      var open = typeof force === 'boolean'
+        ? force
+        : !document.body.classList.contains('toc-open');
+      setOpen(open);
+      try { localStorage.setItem(STORE_KEY, open ? '1' : '0'); } catch (_) {}
+    }
+
+    toggle.addEventListener('click', function(){ toggleToc(); });
+    close.addEventListener('click', function(){ toggleToc(false); });
+    document.body.appendChild(toggle);
+    document.body.classList.add('has-toc');
+
+    var saved = null;
+    try { saved = localStorage.getItem(STORE_KEY); } catch (_) {}
+    setOpen(saved === null ? window.innerWidth > 920 : saved === '1');
+
+    function setActive(active) {
+      for (var i = 0; i < links.length; i++) {
+        links[i].classList.toggle('active', links[i] === active);
+      }
+      if (!active) return;
+      var target = active.offsetTop - nav.clientHeight / 2 + active.offsetHeight / 2;
+      nav.scrollTop = Math.max(0, target);
+    }
+    function updateActive() {
+      var y = (window.pageYOffset || document.documentElement.scrollTop || 0) + 140;
+      var idx = 0;
+      for (var i = 0; i < headings.length; i++) {
+        var top = headings[i].getBoundingClientRect().top + (window.pageYOffset || 0);
+        if (top <= y) idx = i; else break;
+      }
+      setActive(links[idx]);
+    }
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      if (window.requestAnimationFrame) {
+        requestAnimationFrame(function(){ updateActive(); ticking = false; });
+      } else {
+        setTimeout(function(){ updateActive(); ticking = false; }, 16);
+      }
+    }
+    window.addEventListener('scroll', onScroll, {passive:true});
+    window.addEventListener('resize', onScroll, {passive:true});
+    updateActive();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
 function toggleEditor() {
   const form = document.getElementById('editor-form');
   if (!form) return;
